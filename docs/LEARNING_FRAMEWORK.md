@@ -43,6 +43,12 @@ Twelve techniques (`src/content/techniques.ts`), each with purpose, explanation 
 
 40 scenarios (`src/content/scenarios.ts`), five per pillar across foundation, intermediate and advanced. Each has stakeholder role and objective, the challenge, technique, time target, 3 to 6 scenario-specific criteria, rubric dimensions, an optional follow-up and a hidden example response. Content is fictional and generic.
 
+## Starting questionnaire and learning paths
+
+`src/content/diagnostic.ts` holds 16 frequency items (2 per pillar, 5 reverse-scored to reduce acquiescence bias). `src/domain/diagnostic.ts` scores each pillar 0 to 4 and bands the lowest three as focus areas, relative to the person's own answers, because self-report is a weak absolute measure. It is a starting prior (mapped onto the 0 to 3 rubric scale), replaced by rated session evidence as soon as it exists.
+
+`src/content/paths.ts` defines four paths (Lead with the answer; Think and speak strategically; Composure under fire; Win support), each pairing two pillars and sequencing scenarios from foundation to advanced across three modules. `src/domain/paths.ts` computes module progress and sequential unlocking.
+
 ## Adaptive selection (`src/domain/selection.ts`)
 
 Deterministic and explainable. The reason is shown on the Today screen.

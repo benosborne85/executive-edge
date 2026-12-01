@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useTrainingData } from "@/lib/useTrainingData";
-import { selectDailySession, pillarStats } from "@/domain/selection";
+import { selectTodaySession, pillarStats } from "@/domain/selection";
+import { activePathProgress } from "@/domain/paths";
 import { recurringThemes, weeklyCompletedSessions } from "@/domain/progress";
 import { pillarName } from "@/content/pillars";
 import { TECHNIQUE_BY_ID } from "@/content/techniques";
@@ -20,7 +21,7 @@ export default function TodayPage() {
   const data = useTrainingData();
   const { profile, sessions, assessments, loading } = data;
 
-  const selection = useMemo(() => (loading ? null : selectDailySession(profile, { sessions, assessments })), [loading, profile, sessions, assessments]);
+  const selection = useMemo(() => (loading ? null : selectTodaySession(profile, { sessions, assessments })), [loading, profile, sessions, assessments]);
   const inProgress = useMemo(
     () =>
       sessions
@@ -28,6 +29,7 @@ export default function TodayPage() {
         .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0],
     [sessions],
   );
+  const path = useMemo(() => activePathProgress(profile.activePathId, sessions), [profile.activePathId, sessions]);
   const recent = useMemo(() => sessions.filter((s) => s.completedAt).sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1)).slice(0, 3), [sessions]);
   const thisWeek = useMemo(() => weeklyCompletedSessions(sessions).at(-1)?.completed ?? 0, [sessions]);
   const themes = useMemo(() => recurringThemes(sessions), [sessions]);
@@ -51,14 +53,52 @@ export default function TodayPage() {
 
       {data.error && <Notice tone="warn">{data.error}</Notice>}
 
-      {!profile.onboardedAt && (
+      {!profile.diagnostic && !path && (
+        <Card className="border-gold/40" aria-labelledby="find-focus">
+          <Eyebrow>Start here</Eyebrow>
+          <h2 id="find-focus" className="mt-1 font-serif text-xl">
+            Find your focus
+          </h2>
+          <p className="mt-1 text-sm text-muted">16 quick questions about how you communicate today. We&rsquo;ll pick your focus areas and a learning path to match.</p>
+          <ButtonLink href="/diagnostic" variant="secondary" className="mt-3">
+            Take the questionnaire
+          </ButtonLink>
+          <p className="mt-2 text-xs text-muted">Or skip it and start today&rsquo;s session below.</p>
+        </Card>
+      )}
+
+      {profile.diagnostic && !profile.onboardedAt && (
         <Notice>
-          <span>Tailor your scenarios in about two minutes. </span>
+          <span>Tailor your scenarios to your role. </span>
           <Link className="font-medium text-accent underline underline-offset-2" href="/onboarding">
             Set up your context
           </Link>
-          <span className="text-muted"> (optional, you can start straight away)</span>
+          <span className="text-muted"> (optional)</span>
         </Notice>
+      )}
+
+      {path && (
+        <Card aria-labelledby="path-progress">
+          <div className="flex items-center justify-between gap-3">
+            <Eyebrow>Your learning path</Eyebrow>
+            <Link href="/practise" className="text-sm text-accent underline underline-offset-2">
+              View path
+            </Link>
+          </div>
+          <h2 id="path-progress" className="mt-1 font-serif text-xl">
+            {path.path.title}
+          </h2>
+          {path.done ? (
+            <p className="text-sm text-muted">Path complete. Today&rsquo;s session now follows your adaptive mix. Choose another path in Practise whenever you like.</p>
+          ) : (
+            <p className="text-sm text-muted">
+              Module {path.current!.index + 1} of {path.modules.length}: {path.current!.module.title} · {path.completed} of {path.total} sessions done
+            </p>
+          )}
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full bg-accent" style={{ width: `${(path.completed / path.total) * 100}%` }} />
+          </div>
+        </Card>
       )}
 
       {inProgress && SCENARIO_BY_ID[inProgress.scenarioId] && (
@@ -101,7 +141,7 @@ export default function TodayPage() {
           ) : profile.priorities.length ? (
             <>
               <p className="mt-2 font-medium">{profile.priorities.map(pillarName).join(", ")}</p>
-              <p className="text-sm text-muted">Your chosen priorities. Ratings will refine this after a few sessions.</p>
+              <p className="text-sm text-muted">{profile.diagnostic ? "From your questionnaire." : "Your chosen priorities."} Ratings will refine this after a few sessions.</p>
             </>
           ) : (
             <p className="mt-2 text-sm text-muted">This appears after a few sessions, once there is enough evidence.</p>

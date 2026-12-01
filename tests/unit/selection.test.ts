@@ -65,7 +65,7 @@ describe("selectDailySession", () => {
   });
 
   it("uses each bucket in roughly the configured proportions", () => {
-    const counts = { priority: 0, reinforcement: 0, exploration: 0, manual: 0 };
+    const counts = { priority: 0, reinforcement: 0, exploration: 0, manual: 0, path: 0 };
     const h = history([makeSession("brevity", 5, ["2"]), makeSession("gravitas", 6, ["1"])]);
     for (let d = 0; d < 400; d++) {
       const day = new Date(NOW.getTime() + d * 86_400_000);

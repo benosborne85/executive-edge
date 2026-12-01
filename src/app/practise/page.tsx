@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PILLARS, pillarName } from "@/content/pillars";
+import { LEARNING_PATHS } from "@/content/paths";
+import { pathProgress } from "@/domain/paths";
+import { loadProfile, saveProfile } from "@/lib/prefs";
+import { SCENARIO_BY_ID } from "@/content/scenarios";
 import { SCENARIOS } from "@/content/scenarios";
 import { TECHNIQUES, TECHNIQUE_BY_ID } from "@/content/techniques";
 import type { PillarId } from "@/domain/types";
@@ -11,15 +15,16 @@ import { useTrainingData } from "@/lib/useTrainingData";
 import { Button, Card, Eyebrow, Notice, PageHeader, Tag, cx } from "@/components/ui";
 
 export default function PractisePage() {
-  const [tab, setTab] = useState<"scenarios" | "techniques" | "reflect">("scenarios");
+  const [tab, setTab] = useState<"paths" | "scenarios" | "techniques" | "reflect">("paths");
   const [pillar, setPillar] = useState<PillarId>("brevity");
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Practise" subtitle="Choose a specific scenario, review techniques, or reflect on a real conversation." />
-      <div role="tablist" aria-label="Practise sections" className="inline-flex rounded-xl border border-line bg-surface p-1 text-sm">
+      <PageHeader title="Practise" subtitle="Follow a learning path, choose a specific scenario, review techniques, or reflect on a real conversation." />
+      <div role="tablist" aria-label="Practise sections" className="flex flex-wrap rounded-xl border border-line bg-surface p-1 text-sm">
         {(
           [
+            ["paths", "Learning paths"],
             ["scenarios", "Scenarios"],
             ["techniques", "Techniques"],
             ["reflect", "Workplace reflection"],
@@ -30,6 +35,8 @@ export default function PractisePage() {
           </button>
         ))}
       </div>
+
+      {tab === "paths" && <PathsTab />}
 
       {tab === "scenarios" && (
         <>
@@ -179,6 +186,102 @@ function ReflectionForm() {
           {data.reflections.length} reflection{data.reflections.length === 1 ? "" : "s"} logged. See them on <Link className="text-accent underline" href="/progress">Progress</Link>.
         </p>
       )}
+    </div>
+  );
+}
+
+function PathsTab() {
+  const data = useTrainingData();
+  const { profile, sessions, loading } = data;
+  if (loading) return <p className="text-muted">Loading paths…</p>;
+
+  function makeActive(id: string) {
+    saveProfile({ ...loadProfile(), activePathId: id });
+    data.reload();
+  }
+
+  return (
+    <div className="space-y-4">
+      {!profile.diagnostic && (
+        <Notice>
+          <span>Not sure where to start? </span>
+          <Link className="font-medium text-accent underline underline-offset-2" href="/diagnostic">
+            Take the 3-minute questionnaire
+          </Link>
+          <span className="text-muted"> and we&rsquo;ll recommend a path.</span>
+        </Notice>
+      )}
+      {[...LEARNING_PATHS].sort((a, b) => Number(b.id === profile.activePathId) - Number(a.id === profile.activePathId)).map((path) => {
+        const progress = pathProgress(path, sessions);
+        const active = profile.activePathId === path.id;
+        return (
+          <Card key={path.id} className={active ? "border-accent/40" : undefined} aria-labelledby={`path-${path.id}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              {active && <Tag tone="accent">Your path</Tag>}
+              {path.pillars.map((p) => (
+                <Tag key={p}>{pillarName(p)}</Tag>
+              ))}
+              <span className="text-xs text-muted">
+                {progress.completed} of {progress.total} sessions
+              </span>
+            </div>
+            <h2 id={`path-${path.id}`} className="mt-2 font-serif text-xl">
+              {path.title}
+            </h2>
+            <p className="text-sm text-muted">{path.summary}</p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+              <div className="h-full bg-accent" style={{ width: `${(progress.completed / progress.total) * 100}%` }} />
+            </div>
+            <ol className="mt-3 space-y-3">
+              {progress.modules.map((m) => (
+                <li key={m.module.id}>
+                  <details open={active && progress.current?.module.id === m.module.id}>
+                    <summary className="cursor-pointer text-sm">
+                      <span className="font-medium">
+                        Module {m.index + 1}: {m.module.title}
+                      </span>{" "}
+                      <span className="text-muted">
+                        {m.done ? "· complete" : m.unlocked ? `· ${m.completed} of ${m.total}` : "· locked"}
+                      </span>
+                    </summary>
+                    <p className="mt-1 text-sm text-muted">{m.module.goal}</p>
+                    <ul className="mt-2 space-y-1">
+                      {m.module.scenarioIds.map((sid) => {
+                        const sc = SCENARIO_BY_ID[sid];
+                        if (!sc) return null;
+                        const done = sessions.some((s) => s.completedAt && s.scenarioId === sid);
+                        return (
+                          <li key={sid} className="text-sm">
+                            {m.unlocked ? (
+                              <Link
+                                href={`/train?${new URLSearchParams({ scenario: sid, reason: `${path.title}, module ${m.index + 1}: ${m.module.title}.`, bucket: "path" })}`}
+                                className="text-accent underline underline-offset-2"
+                              >
+                                {sc.title}
+                              </Link>
+                            ) : (
+                              <span className="text-muted">{sc.title}</span>
+                            )}{" "}
+                            <span className="text-muted">
+                              · {sc.difficulty}
+                              {done ? " · done" : ""}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                </li>
+              ))}
+            </ol>
+            {!active && (
+              <Button variant="secondary" className="mt-4" onClick={() => makeActive(path.id)}>
+                Make this my path
+              </Button>
+            )}
+          </Card>
+        );
+      })}
     </div>
   );
 }

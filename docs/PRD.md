@@ -61,8 +61,14 @@ A single professional in a complex corporate environment (AI governance, technol
 
 ## Out of scope for MVP
 
-See BACKLOG.md. Boardroom challenge, meeting rehearsal, executive compression, rapid-fire, baseline assessment and AI scenario generation are deferred to Phase 2/3. Workplace reflection (P1) was included because it was cheap and supports transfer.
+See BACKLOG.md. Boardroom challenge, meeting rehearsal, executive compression, rapid-fire, and AI scenario generation are deferred to Phase 2/3. Workplace reflection (P1) was included because it was cheap and supports transfer.
 
 ## Success metrics (validation targets, not outcomes)
 
 North Star: weekly completed deliberate practice sessions (first attempt, feedback, second attempt). Supporting metrics available in the app today: sessions per week, second-attempt rate, comparable rubric trends, reflections logged, estimated cost per session. Not yet measured: time to begin a session, coaching request success rate (the server ledger records `ok`, but no UI yet).
+
+## Addendum: starting questionnaire and learning paths
+
+- `/diagnostic`: 16 questions (about three minutes) on how often the person shows each behaviour. Results band the three weakest pillars as focus areas and recommend a learning path. Retake from Settings.
+- Learning paths (Practise, first tab): four paths, each with three modules of 2 to 4 sessions. Modules unlock in order. One path can be active; Today follows it, then returns to the adaptive mix.
+- The questionnaire stays optional: Today still offers a session immediately.

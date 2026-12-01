@@ -21,6 +21,10 @@ All decisions below are reversible unless noted. Date: 2026-12-01.
 | D15 | Local UI primitives instead of shadcn/ui | Fewer dependencies for a small component set | Component count grows |
 | D16 | Workplace reflection (P1) built in MVP | Small, supports the transfer principle | No |
 | D17 | Example responses never sent to the model | Avoids anchoring the coach on one answer | Eval shows it improves calibration |
+| D18 | Starting questionnaire is a 16-item frequency self-report (2 per pillar, 5 reverse-scored), banded relative to the person's own answers | Quick, free (no AI call), and avoids treating self-report as an absolute score | Session evidence disagrees with it often |
+| D19 | Four learning paths of three modules each cover all 40 scenarios exactly once; modules unlock in order | Gives structure without new content; every scenario has a home | More scenarios are written |
+| D20 | An active path drives Today's session until finished, then the adaptive mix resumes; the questionnaire seeds selection as a prior until sessions give evidence | Keeps the path coherent while still adapting afterwards | Users stall on a path |
+| D21 | Recommended path always contains the weakest questionnaire pillar | Recommendation matches the top focus area shown | No |
 
 ## Escalations (need Ben's decision)
 

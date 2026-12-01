@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { AppSettings } from "@/domain/types";
 import { clearAll, exportAll, purgeTranscriptsOlderThan } from "@/lib/db";
@@ -83,6 +84,12 @@ export default function SettingsPage() {
         <h2 id="h-context" className="font-serif text-xl">
           Professional context and priorities
         </h2>
+        <p className="text-sm text-muted">
+          <Link href="/diagnostic" className="text-accent underline underline-offset-2">
+            Retake the starting questionnaire
+          </Link>{" "}
+          to refresh your focus areas and recommended learning path.
+        </p>
         <ProfileForm submitLabel="Save context" onSaved={() => setProfileSaved(true)} />
         {profileSaved && (
           <p role="status" className="text-sm text-good">

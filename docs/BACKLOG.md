@@ -11,7 +11,7 @@
 
 | Priority | Item | Notes |
 |---|---|---|
-| P1 | Baseline: three optional exercises (recommendation, challenging question, concise explanation) | Reuse scenarios; seed pillar evidence |
+| Done | Baseline questionnaire (16 items) with recommended learning path; see D18 to D21 | Optional practical baseline exercises could still be added |
 | P1 | Executive compression mode (90 → 60 → 30 → 15 seconds) | One compare call per step, or self-assessment |
 | P1 | Boardroom challenge with stakeholder personas | Persona objective, style, concern as content |
 | P1 | Meeting rehearsal with confidentiality warning | Generates questions; one AI call |

@@ -95,6 +95,15 @@ export const UserProfile = z.object({
   preferredFormat: z.enum(["voice", "text"]).default("text"),
   experience: ExperienceLevel.default("established"),
   onboardedAt: z.string().nullable().default(null),
+  diagnostic: z
+    .object({
+      version: z.string(),
+      completedAt: z.string(),
+      answers: z.record(z.string(), z.number().int().min(0).max(4)),
+    })
+    .nullable()
+    .default(null),
+  activePathId: z.string().nullable().default(null),
 });
 export type UserProfile = z.infer<typeof UserProfile>;
 

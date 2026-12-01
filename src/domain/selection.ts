@@ -1,6 +1,8 @@
 import { DIFFICULTIES, PILLAR_IDS, type CoachingAssessment, type Difficulty, type PillarId, type Scenario, type TrainingSession, type UserProfile } from "./types";
 import { SCENARIOS } from "@/content/scenarios";
 import { pillarName } from "@/content/pillars";
+import { diagnosticPrior } from "./diagnostic";
+import { activePathProgress } from "./paths";
 
 /**
  * Transparent, deterministic session selection.
@@ -46,7 +48,7 @@ export interface PillarStats {
 
 export interface Selection {
   scenario: Scenario;
-  bucket: "priority" | "reinforcement" | "exploration" | "manual";
+  bucket: "priority" | "reinforcement" | "exploration" | "manual" | "path";
   reason: string;
   difficulty: Difficulty;
 }
@@ -173,7 +175,7 @@ export function pickScenario(pillar: PillarId, difficulty: Difficulty, history: 
 }
 
 export function selectDailySession(
-  profile: Pick<UserProfile, "priorities" | "experience">,
+  profile: Pick<UserProfile, "priorities" | "experience"> & Partial<Pick<UserProfile, "diagnostic">>,
   history: History,
   now: Date = new Date(),
   weights: SelectionWeights = DEFAULT_WEIGHTS,
@@ -183,11 +185,13 @@ export function selectDailySession(
   const stats = pillarStats(history);
   const all = [...PILLAR_IDS];
 
-  // Priority: lowest recent evidence first; user priorities break ties and fill gaps.
+  // Priority: lowest recent evidence first; the starting questionnaire is the
+  // prior until sessions provide evidence; user priorities break ties.
+  const prior = diagnosticPrior(profile.diagnostic?.answers);
   const priorityScore = (p: PillarId) => {
     const s = stats[p];
     const userBoost = profile.priorities.includes(p) ? -0.75 : 0;
-    const evidence = s.recentMean ?? 1.5; // unknown sits mid-scale
+    const evidence = s.recentMean ?? prior[p] ?? 1.5; // unknown sits mid-scale
     return evidence + userBoost;
   };
   const priorityRanked = [...all].sort((a, b) => priorityScore(a) - priorityScore(b) || a.localeCompare(b));
@@ -213,7 +217,9 @@ export function selectDailySession(
     reason =
       s.recentMean !== null && s.observations >= 2
         ? `Priority area: your recent ${pillarName(pillar)} ratings average ${s.recentMean.toFixed(1)} of 3.`
-        : profile.priorities.includes(pillar)
+        : prior[pillar] !== undefined && s.recentMean === null
+          ? `Priority area: your questionnaire suggests ${pillarName(pillar)} as a focus.`
+          : profile.priorities.includes(pillar)
           ? `Priority area: you chose ${pillarName(pillar)} as a development priority.`
           : `Priority area: building evidence in ${pillarName(pillar)}.`;
   } else if (bucket === "reinforcement") {
@@ -231,4 +237,28 @@ export function selectDailySession(
   const difficulty = pillarDifficulty(pillar, history, profile);
   const scenario = pickScenario(pillar, difficulty, history, rand);
   return { scenario, bucket, reason, difficulty };
+}
+
+/**
+ * Today's recommendation. With an active learning path, the next step in the
+ * path comes first; otherwise (or once the path is finished) the adaptive mix.
+ */
+export function selectTodaySession(
+  profile: Pick<UserProfile, "priorities" | "experience"> & Partial<Pick<UserProfile, "diagnostic" | "activePathId">>,
+  history: History,
+  now: Date = new Date(),
+): Selection & { pathTitle?: string; moduleTitle?: string } {
+  const progress = activePathProgress(profile.activePathId, history.sessions);
+  if (progress?.next) {
+    const { scenario, module } = progress.next;
+    return {
+      scenario,
+      bucket: "path",
+      difficulty: scenario.difficulty,
+      reason: `${progress.path.title}, module ${module.index + 1}: ${module.module.title} (${module.completed + 1} of ${module.total}).`,
+      pathTitle: progress.path.title,
+      moduleTitle: module.module.title,
+    };
+  }
+  return selectDailySession(profile, history, now);
 }
